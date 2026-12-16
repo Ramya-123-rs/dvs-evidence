@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Digital Verification System</title>
+<meta name="claude:search" content="A demo certificate verification app. Sign in, add, update, delete, search and verify certificate records, and run built-in input checks. All data is sample data kept in the browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#14303a;--line:#b9c8ce;--main:#0f5f6e;--on:#fff;--ok:#1d7a46;--bad:#b3362b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1b20;--card:#16272e;--ink:#e3eef1;--line:#35505a;--main:#63c3d2;--on:#08222a;--ok:#6fd29a;--bad:#ff8d82;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1b20;--card:#16272e;--ink:#e3eef1;--line:#35505a;--main:#63c3d2;--on:#08222a;--ok:#6fd29a;--bad:#ff8d82;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:1.5rem;color:var(--main)}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
+input,button{font:inherit;padding:9px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input{width:100%;margin-bottom:8px}button{cursor:pointer;margin:0 4px 6px 0}button.p{background:var(--main);color:var(--on)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border:1px solid var(--line);padding:6px;text-align:left}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}[hidden]{display:none}
+</style></head><body><main>
+<h1>Digital Verification System</h1>
+<section id="login"><h2>Sign in</h2><input id="u" placeholder="Username"><input id="pw" type="password" placeholder="Password">
+<button class="p" id="go">Sign in</button><p>Demo login: admin / admin123</p><p id="lm" class="bad"></p></section>
+<div id="app" hidden>
+<nav><button data-v="rec">Records</button><button data-v="ver">Verify</button><button data-v="test">Tests</button><button data-v="about">About</button><button id="out">Sign out</button></nav>
+<div id="rec" class="v"><section><h2>Add or update a certificate</h2><input id="id" placeholder="Certificate ID, e.g. CERT-1001"><input id="nm" placeholder="Holder name"><input id="co" placeholder="Course">
+<button class="p" id="add">Add</button><button id="upd">Update</button><p id="msg" role="status"></p></section>
+<section><input id="q" placeholder="Search by ID, name or course"><div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Course</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section></div>
+<div id="ver" class="v" hidden><section><h2>Verify a certificate</h2><input id="vid" placeholder="Certificate ID"><button class="p" id="chk">Verify</button><p id="res" role="status"></p></section></div>
+<div id="test" class="v" hidden><section><h2>Input checks</h2><button class="p" id="run">Run tests</button><div class="scroll"><table><thead><tr><th>Input ID</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead><tbody id="tr"></tbody></table></div></section></div>
+<div id="about" class="v" hidden><section><h2>About</h2><p>Checks whether a certificate ID exists in the records. This is a browser demo with sample data, not a secure production system.</p></section></div>
+</div></main>
+<script>
+const $=i=>document.getElementById(i);
+let data=[{id:"CERT-1001",nm:"Sample Student A",co:"Java Programming"},{id:"CERT-1002",nm:"Sample Student B",co:"Database Systems"}];
+try{const s=JSON.parse(localStorage.getItem("dvs"));if(Array.isArray(s))data=s}catch(e){}
+const save=()=>{try{localStorage.setItem("dvs",JSON.stringify(data))}catch(e){}};
+const valid=id=>/^CERT-\d{4}$/.test(id);
+const say=(el,t,ok)=>{el.textContent=t;el.className=ok?"ok":"bad"};
+function draw(){const q=$("q").value.toLowerCase();$("rows").textContent="";
+data.filter(r=>(r.id+r.nm+r.co).toLowerCase().includes(q)).forEach(r=>{const tr=$("rows").insertRow();[r.id,r.nm,r.co].forEach(x=>tr.insertCell().textContent=x);
+const c=tr.insertCell(),e=document.createElement("button"),d=document.createElement("button");e.textContent="Edit";d.textContent="Delete";
+e.onclick=()=>{$("id").value=r.id;$("nm").value=r.nm;$("co").value=r.co};
+d.onclick=()=>{if(d.textContent=="Delete"){d.textContent="Confirm";return}data=data.filter(x=>x!==r);save();draw();say($("msg"),"Deleted "+r.id,true)};c.append(e,d)})}
+function put(isNew){const id=$("id").value.trim().toUpperCase(),nm=$("nm").value.trim(),co=$("co").value.trim(),m=$("msg");
+if(!valid(id))return say(m,"ID must look like CERT-1001");if(!nm||!co)return say(m,"Enter the name and course");
+const r=data.find(x=>x.id===id);if(isNew&&r)return say(m,"That ID already exists");if(!isNew&&!r)return say(m,"No record with that ID");
+if(isNew)data.push({id,nm,co});else Object.assign(r,{nm,co});save();draw();say(m,(isNew?"Added ":"Updated ")+id,true)}
+$("add").onclick=()=>put(true);$("upd").onclick=()=>put(false);$("q").oninput=draw;
+$("chk").onclick=()=>{const r=data.find(x=>x.id===$("vid").value.trim().toUpperCase());say($("res"),r?"Verified: "+r.nm+", "+r.co:"Not verified: no matching record",!!r)};
+$("run").onclick=()=>{$("tr").textContent="";[["CERT-1001",true],["CERT-9999",true],["CERT-12",false],["CERT-12345",false],["ABC-1001",false],["",false]].forEach(([i,exp])=>{const a=valid(i),tr=$("tr").insertRow();
+[i||"(empty)",exp?"Valid":"Invalid",a?"Valid":"Invalid",a===exp?"Pass":"Fail"].forEach(x=>tr.insertCell().textContent=x)})};
+$("go").onclick=()=>{if($("u").value==="admin"&&$("pw").value==="admin123"){$("login").hidden=true;$("app").hidden=false;draw()}else $("lm").textContent="Wrong username or password"};
+$("out").onclick=()=>{$("app").hidden=true;$("login").hidden=false;$("pw").value="";$("lm").textContent=""};
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>document.querySelectorAll(".v").forEach(v=>v.hidden=v.id!==b.dataset.v));
+</script></body></html>
